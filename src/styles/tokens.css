@@ -1,0 +1,106 @@
+/*
+ * Design tokens — modelled on macOS system colours and type (HIG), not a web palette.
+ * Light/dark follow the system. --accent is replaced at runtime with the user's
+ * own System Settings accent colour, read from AppKit.
+ */
+:root {
+  color-scheme: light dark;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+
+  /* macOS type ramp (points == CSS px at 1x) */
+  --t-large: 26px;
+  --t-title: 15px;
+  --t-headline: 13px;
+  --t-body: 13px;
+  --t-callout: 12px;
+  --t-caption: 11px;
+  --t-mini: 10px;
+
+  /* 4-pt spacing */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+
+  /* Concentric radii: window ~ 16, floating panels 16, rows 8, controls 6 */
+  --r-panel: 16px;
+  --r-row: 8px;
+  --r-control: 6px;
+  --r-capsule: 999px;
+
+  /* System colours (light) */
+  --red: #ff3b30;
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --green: #28cd41;
+  --mint: #00c7be;
+  --teal: #30b0c7;
+  --blue: #007aff;
+  --gray: #8e8e93;
+
+  --accent: var(--blue);
+  --accent-text: #fff;
+
+  --label: rgba(0, 0, 0, 0.85);
+  --label-2: rgba(0, 0, 0, 0.5);
+  --label-3: rgba(0, 0, 0, 0.26);
+  --separator: rgba(0, 0, 0, 0.1);
+  --hairline: rgba(0, 0, 0, 0.12);
+  --fill: rgba(0, 0, 0, 0.05);
+  --fill-2: rgba(0, 0, 0, 0.08);
+  --fill-hover: rgba(0, 0, 0, 0.045);
+
+  --window: #ececec;
+  --surface: #ffffff;
+  --surface-2: #f5f5f7;
+  --glass: rgba(246, 246, 248, 0.72);
+  --glass-strong: rgba(250, 250, 252, 0.9);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --shadow-panel: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 8px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.15), 0 12px 40px rgba(0, 0, 0, 0.22);
+
+  /* Reactive border */
+  --rb-base: rgba(0, 0, 0, 0.1);
+  --rb-hi: rgba(0, 0, 0, 0.42);
+
+  /* Springs — one set of parameters for the whole app (core/spring.ts).
+     CSS transitions use the same springs, sampled into linear() curves. */
+  --spring: linear(0, 0.053, 0.170, 0.316, 0.470, 0.609, 0.728, 0.827, 0.901, 0.955, 0.993, 1.015, 1.028, 1.033, 1.033, 1.030, 1.025, 1.020, 1.015, 1.011, 1.007, 1.004, 1.002, 1.001, 1.000, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 1.000, 1.000, 1.000, 1.000, 1);
+  --spring-dur: 600ms; /* stiffness 420, damping 30 */
+  --spring-soft: linear(0, 0.031, 0.105, 0.200, 0.302, 0.403, 0.498, 0.583, 0.657, 0.720, 0.775, 0.820, 0.858, 0.888, 0.913, 0.933, 0.948, 0.961, 0.970, 0.978, 0.983, 0.988, 0.991, 0.994, 0.995, 0.997, 0.998, 0.999, 0.999, 0.999, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1);
+  --spring-soft-dur: 700ms; /* stiffness 190, damping 26 */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --red: #ff453a;
+    --orange: #ff9f0a;
+    --yellow: #ffd60a;
+    --green: #32d74b;
+    --mint: #63e6e2;
+    --teal: #40c8e0;
+    --blue: #0a84ff;
+    --gray: #98989d;
+
+    --label: rgba(255, 255, 255, 0.88);
+    --label-2: rgba(255, 255, 255, 0.55);
+    --label-3: rgba(255, 255, 255, 0.25);
+    --separator: rgba(255, 255, 255, 0.09);
+    --hairline: rgba(255, 255, 255, 0.12);
+    --fill: rgba(255, 255, 255, 0.06);
+    --fill-2: rgba(255, 255, 255, 0.1);
+    --fill-hover: rgba(255, 255, 255, 0.055);
+
+    --window: #1e1e1e;
+    --surface: #232323;
+    --surface-2: #2a2a2a;
+    --glass: rgba(36, 36, 38, 0.7);
+    --glass-strong: rgba(40, 40, 42, 0.92);
+    --glass-edge: rgba(255, 255, 255, 0.1);
+    --shadow-panel: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 10px 32px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.7), 0 14px 44px rgba(0, 0, 0, 0.55);
+
+    --rb-base: rgba(255, 255, 255, 0.1);
+    --rb-hi: rgba(255, 255, 255, 0.55);
+  }
+}
