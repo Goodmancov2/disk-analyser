@@ -4,6 +4,7 @@ mod dups;
 mod paths;
 pub mod scan;
 mod settings;
+mod space;
 mod state;
 mod symbols;
 mod system;
@@ -25,6 +26,12 @@ pub fn run() {
             if cfg!(debug_assertions) && std::env::var("DISK_ANALYSER_LOOPBACK").is_ok() {
                 api::serve_loopback(state.clone(), 7342);
             }
+            // The window is created here, after the state is managed, so the page can't
+            // call the API before it's ready (a race the fast release build could lose).
+            let conf = app.config().app.windows.iter().find(|w| w.label == "main").cloned().ok_or("no main window in config")?;
+            let _w = tauri::WebviewWindowBuilder::from_config(app.handle(), &conf)?.build()?;
+            #[cfg(feature = "devtools")]
+            _w.open_devtools();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -36,6 +43,7 @@ pub fn run() {
             commands::trash,
             commands::export_csv,
             commands::open_privacy_settings,
+            commands::open_software_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Disk Analyser");

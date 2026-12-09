@@ -1,0 +1,23 @@
+Disk Analyser: how to install
+
+1. Drag "Disk Analyser" onto the Applications folder.
+2. Open Applications and double-click Disk Analyser.
+
+The first time, macOS will say it can't check the app for malicious software,
+because it isn't signed with a paid Apple developer certificate. To open it anyway:
+
+  - Open System Settings > Privacy & Security.
+  - Scroll down. Next to "Disk Analyser was blocked", click Open Anyway.
+  - Confirm with Open. You only need to do this once.
+
+If macOS says the app "is damaged and can't be opened", open Terminal and run:
+
+  xattr -dr com.apple.quarantine "/Applications/Disk Analyser.app"
+
+then open it again.
+
+To measure every folder (Mail, Messages, other apps' data), allow Full Disk Access:
+System Settings > Privacy & Security > Full Disk Access > turn on Disk Analyser.
+
+Disk Analyser only reads your disk. It never deletes anything: Move to Trash
+always asks first, and items can be put back from the Trash.

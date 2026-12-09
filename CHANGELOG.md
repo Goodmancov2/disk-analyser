@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0 — 2026-12-09
+
+### New: Disk Space view (⌘8)
+- Shows the whole disk, not just the folders a scan can read. On the startup disk it splits the space into:
+  - what the scan saw;
+  - what it couldn't see (protected folders, other users' files, file-system metadata);
+  - macOS itself, Preboot (including a downloaded update waiting to install), Recovery, virtual memory and Update;
+  - free and purgeable space.
+- Every figure names its source (`diskutil apfs list`, `statfs`, or the scan). No admin rights needed.
+- Lists APFS snapshots and flags a staged macOS update, with a button to open Software Update.
+- Works for external disks too. On non-APFS disks it compares the scan with used space.
+- The Scan inspector links to it ("See the Whole Disk").
+
+### Fixes
+- The release build could start with no disks or icons: the page called the app before it was ready. The window is now created after start-up finishes.
+- The app bundle is now signed properly (ad hoc). Before, its signature was incomplete, which other Macs report as "damaged".
+- Scrolling views fade out under the toolbar instead of showing through the title.
+- The Trash confirmation no longer shows a stray "/" at the end of paths.
+
+### Sharing
+- `scripts/make-dmg.sh` builds `dist-dmg/Disk Analyser <version>.dmg`, a drag-to-Applications installer that includes "How to open.txt".
+
 ## 0.1.0 — 2026-12-08
 
 First release.

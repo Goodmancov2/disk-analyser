@@ -45,6 +45,7 @@ function render() {
       h("p.note", null, v.root
         ? "“Not in this scan” is the sealed macOS system volume, local Time Machine snapshots, virtual memory, other APFS volumes in the same container and anything that couldn't be read."
         : "“Not in this scan” is file-system overhead, snapshots and anything that couldn't be read."),
+      h("button.btn.small", { type: "button", onclick: () => ctx.showPanel("space") }, sf("chart.bar.xaxis", 11), "See the Whole Disk"),
     );
   }
   if (t.errors) {

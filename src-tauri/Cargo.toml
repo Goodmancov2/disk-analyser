@@ -1,6 +1,6 @@
 [package]
 name = "disk-analyser"
-version = "0.1.0"
+version = "0.2.0"
 description = "Free disk space analyser for macOS"
 authors = ["Goodmancov2"]
 edition = "2021"
@@ -32,11 +32,16 @@ libc = "0.2"
 sysinfo = "0.40"
 blake3 = "1"
 csv = "1"
+plist = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSData", "NSDictionary", "NSGeometry", "NSArray", "NSValue", "NSObject", "NSURL", "NSError", "NSFileManager"] }
 objc2-app-kit = { version = "0.3", features = ["NSImage", "NSColor", "NSColorSpace", "NSGraphicsContext", "NSBitmapImageRep", "NSImageRep", "NSGraphics", "NSAppearance", "objc2-core-foundation"] }
+
+[features]
+# Web inspector in release builds, for debugging only: --features devtools
+devtools = ["tauri/devtools"]
 
 [profile.dev.package."*"]
 opt-level = 2

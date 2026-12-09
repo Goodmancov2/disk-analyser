@@ -40,6 +40,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/find", get(find))
         .route("/api/rescan", post(rescan))
         .route("/api/dups", get(dups).post(start_dups))
+        .route("/api/space", get(space))
         .with_state(state)
 }
 
@@ -473,4 +474,30 @@ pub fn serve_loopback(state: Arc<AppState>, port: u16) {
             Err(e) => log::warn!("loopback API not started: {e}"),
         }
     });
+}
+
+#[derive(Deserialize)]
+struct SpaceQ {
+    path: Option<String>,
+}
+
+/// Where the whole disk goes, including what the scan couldn't see.
+async fn space(State(st): S, Query(q): Query<SpaceQ>) -> Json<Value> {
+    let tree = st.tree.read().clone();
+    let facts = tree.as_ref().map(|t| crate::space::ScanFacts {
+        root: t.root_path.to_string_lossy().into_owned(),
+        alloc: t.arena.read().nodes[0].alloc,
+        errors: t.error_count.load(Relaxed),
+        other_volumes: t.other_volumes.load(Relaxed),
+        cancelled: t.cancelled,
+    });
+    let path = q.path.or_else(|| facts.as_ref().map(|f| f.root.clone())).unwrap_or_else(|| "/".into());
+    Json(
+        tokio::task::spawn_blocking(move || {
+            let purge = crate::system::purgeable(&path);
+            crate::space::explain(&path, facts, purge)
+        })
+        .await
+        .unwrap_or(Value::Null),
+    )
 }

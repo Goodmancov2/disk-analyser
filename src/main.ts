@@ -19,6 +19,7 @@ import "./panels/largest";
 import "./panels/types";
 import "./panels/old";
 import "./panels/dups";
+import "./panels/space";
 import "./panels/system";
 import "./panels/info";
 import "./panels/scaninfo";

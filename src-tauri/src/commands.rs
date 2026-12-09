@@ -90,6 +90,15 @@ pub fn open_privacy_settings() -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+pub fn open_software_update() -> Result<(), String> {
+    std::process::Command::new("/usr/bin/open")
+        .arg("x-apple.systempreferences:com.apple.Software-Update-Settings.extension")
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Paths that must never be moved to the Trash from here, whatever is selected.
 fn protected(p: &Path) -> bool {
     let s = p.to_string_lossy();

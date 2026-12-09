@@ -268,3 +268,15 @@ fn url_info(_: &str) -> Option<UrlInfo> {
 pub fn has_full_disk_access() -> bool {
     std::fs::File::open("/Library/Application Support/com.apple.TCC/TCC.db").is_ok()
 }
+
+/// Space macOS could free on its own (caches and the like) on the volume at `path`.
+pub fn purgeable(path: &str) -> Option<u64> {
+    let u = url_info(path)?;
+    let important = u.important?;
+    let c = CString::new(path).ok()?;
+    let mut s: libc::statfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statfs(c.as_ptr(), &mut s) } != 0 {
+        return None;
+    }
+    Some(important.saturating_sub(s.f_bavail * s.f_bsize as u64))
+}

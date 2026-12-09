@@ -711,7 +711,7 @@ dependencies = [
 
 [[package]]
 name = "disk-analyser"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -725,6 +725,7 @@ dependencies = [
  "objc2-app-kit",
  "objc2-foundation",
  "parking_lot",
+ "plist",
  "rayon",
  "serde",
  "serde_json",

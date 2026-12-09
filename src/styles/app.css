@@ -1718,3 +1718,122 @@ textarea.field {
 .app.narrow .search kbd {
   display: none;
 }
+
+/* ---------- Disk Space ---------- */
+.panel-host.space-host { overflow-y: auto; }
+.space-host [data-kind="scanned"] { --seg: var(--accent); }
+.space-host [data-kind="data"] { --seg: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
+.space-host [data-kind="unseen"] { --seg: var(--orange); }
+.space-host [data-kind="system"] { --seg: color-mix(in srgb, var(--gray) 80%, var(--label)); }
+.space-host [data-kind="preboot"] { --seg: var(--teal); }
+.space-host [data-kind="recovery"] { --seg: var(--brown); }
+.space-host [data-kind="vm"] { --seg: var(--yellow); }
+.space-host [data-kind="update"] { --seg: var(--green); }
+.space-host [data-kind="backup"],
+.space-host [data-kind="volume"] { --seg: var(--pink); }
+.space-host [data-kind="overhead"] { --seg: color-mix(in srgb, var(--gray) 40%, var(--surface)); }
+.space-host [data-kind="free"] { --seg: var(--fill-2); }
+.space-vols { flex-wrap: wrap; }
+.space-card { position: relative; flex: none; }
+.space-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.space-bar {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+}
+.space-bar i {
+  display: block;
+  min-width: 3px;
+  flex-basis: 0;
+  border-radius: 4px;
+  background: var(--seg);
+  cursor: pointer;
+  transition: opacity 160ms ease-out, transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.space-bar i[data-kind="unseen"] {
+  background: repeating-linear-gradient(-45deg, var(--seg) 0 4px, color-mix(in srgb, var(--seg) 45%, transparent) 4px 8px);
+}
+.space-bar i[data-kind="free"] { box-shadow: inset 0 0 0 0.5px var(--hairline); }
+.space-bar i.dim { opacity: 0.28; }
+.space-bar i:hover { transform: scaleY(1.12); }
+.space-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+.space-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--fill);
+  transition: background 140ms ease-out;
+}
+.space-row.hot { background: var(--fill-hover); box-shadow: inset 3px 0 0 var(--seg); }
+.space-sw {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--seg) 22%, transparent);
+  color: var(--seg);
+}
+.space-row[data-kind="free"] .space-sw { color: var(--label-2); }
+.space-main { min-width: 0; }
+.space-main p {
+  margin: 2px 0 4px;
+  color: var(--label-2);
+  font-size: var(--t-callout);
+  line-height: 1.4;
+  max-width: 68ch;
+}
+.space-title { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.space-dev {
+  font-family: var(--mono);
+  font-size: var(--t-mini);
+  color: var(--label-3);
+}
+.space-num {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+.space-num .btn { margin-top: 4px; }
+.space-notes { position: relative; flex: none; }
+.space-notes h3 { margin: 0 0 8px; }
+.space-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 8px;
+  color: var(--label-2);
+  font-size: var(--t-callout);
+  line-height: 1.4;
+}
+.space-note sf-symbol { flex: none; margin-top: 2px; color: var(--accent); }
+.space-snaps ul { font-family: var(--mono); font-size: var(--t-mini); }
+@media (max-width: 760px) {
+  .space-row { grid-template-columns: 22px 1fr; padding: 10px 12px; }
+  .space-num { grid-column: 2; flex-direction: row; align-items: baseline; gap: 8px; text-align: left; }
+  .space-num .btn { margin: 0 0 0 auto; }
+}
+/* Scrolling views: fade content out under the floating toolbar instead of showing it through the title. */
+.panel-host.system-host,
+.panel-host.space-host {
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--gap) + var(--toolbar-h)), #000 calc(var(--gap) * 2 + var(--toolbar-h) + 6px));
+  mask-image: linear-gradient(to bottom, transparent calc(var(--gap) + var(--toolbar-h)), #000 calc(var(--gap) * 2 + var(--toolbar-h) + 6px));
+}
