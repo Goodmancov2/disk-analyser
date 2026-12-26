@@ -5,7 +5,7 @@ use crate::scan::{self, NONE, REMOVED};
 use crate::settings::Settings;
 use crate::state::AppState;
 use base64::Engine;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering::Relaxed;
@@ -101,37 +101,61 @@ pub fn open_software_update() -> Result<(), String> {
 
 /// Paths that must never be moved to the Trash from here, whatever is selected.
 fn protected(p: &Path) -> bool {
+    // On the startup disk the same folders are also reachable below the Data volume.
+    let p = crate::paths::plain(p);
     let s = p.to_string_lossy();
     let home = std::env::var("HOME").unwrap_or_default();
-    let exact = ["/", "/System", "/System/Volumes/Data", "/Users", "/Applications", "/Library", "/Volumes", "/private", "/usr", "/bin", "/sbin", "/etc", "/var", "/opt", "/cores"];
+    let exact = ["/", "/System", "/System/Volumes/Data", "/Users", "/Applications", "/Library", "/Volumes", "/private", "/usr", "/bin", "/sbin", "/etc", "/var", "/opt", "/cores", "/System/Volumes"];
     if exact.iter().any(|e| s == *e) || s == home || s == format!("{home}/Library") {
         return true;
     }
-    s.starts_with("/System/") && !s.starts_with("/System/Volumes/Data/")
+    s.starts_with("/System/")
         || s.starts_with("/usr/") && !s.starts_with("/usr/local/")
         || s.starts_with("/bin/")
         || s.starts_with("/sbin/")
-        || (s.starts_with("/Volumes/") && s.matches('/').count() == 2)
+        || ((s.starts_with("/Volumes/") || s.starts_with("/Users/")) && s.matches('/').count() == 2)
+}
+
+#[derive(Deserialize)]
+pub struct TrashItem {
+    id: u32,
+    /// The path the confirmation showed.
+    path: String,
+}
+
+/// The item's path, if it is still the one that was confirmed. Ids are positions in the
+/// scan, so after a new scan the same id can be another file.
+fn confirmed(t: &scan::Tree, item: &TrashItem) -> Result<PathBuf, String> {
+    let (id, a) = (item.id, t.arena.read());
+    if id as usize >= a.nodes.len() || a.nodes[id as usize].flags & REMOVED != 0 {
+        return Err("That item is no longer in the scan.".into());
+    }
+    let p = scan::path_in(&a, &t.root_path, id);
+    if p.to_string_lossy() != item.path {
+        return Err("The scan changed while you were deciding, so nothing was moved. Try again.".into());
+    }
+    if a.nodes[id as usize].parent == NONE || protected(&p) {
+        return Err("This item is protected and can't be moved to the Trash from here.".into());
+    }
+    Ok(p)
 }
 
 /// Move items to the Trash (NSFileManager trashItemAtURL — recoverable, never a delete).
 /// The UI asks for confirmation first, naming the items and their total size.
 #[tauri::command]
-pub fn trash(state: St<'_>, ids: Vec<u32>) -> Result<Value, String> {
+pub fn trash(state: St<'_>, items: Vec<TrashItem>) -> Result<Value, String> {
+    let t = state.tree.read().clone().ok_or("Nothing scanned yet.")?;
     let mut done = vec![];
     let mut failed = vec![];
-    for id in ids {
-        let (t, p) = match node_path(&state, id) {
-            Ok(x) => x,
+    for item in items {
+        let id = item.id;
+        let p = match confirmed(&t, &item) {
+            Ok(p) => p,
             Err(e) => {
-                failed.push(json!({ "id": id, "error": e }));
+                failed.push(json!({ "id": id, "path": item.path, "error": e }));
                 continue;
             }
         };
-        if t.arena.read().nodes[id as usize].parent == NONE || protected(&p) {
-            failed.push(json!({ "id": id, "path": p, "error": "This item is protected and can't be moved to the Trash from here." }));
-            continue;
-        }
         if std::fs::symlink_metadata(&p).is_err() {
             scan::remove(&t, id);
             failed.push(json!({ "id": id, "path": p, "error": "It's already gone (removed outside the app)." }));
@@ -226,4 +250,37 @@ fn time_iso(secs: i64) -> String {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = if m <= 2 { y + 1 } else { y };
     format!("{y:04}-{m:02}-{d:02} {:02}:{:02}:{:02}", rem / 3600, rem % 3600 / 60, rem % 60)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn system_folders_and_homes_are_protected() {
+        let home = std::env::var("HOME").unwrap();
+        for p in ["/", "/Users", "/Users/someone", "/System/Library", "/usr/bin/ls", "/Volumes/Disk", "/Library", home.as_str()] {
+            assert!(protected(Path::new(p)), "{p}");
+            assert!(protected(&Path::new("/System/Volumes/Data").join(p.trim_start_matches('/'))), "{p} on the Data volume");
+        }
+        assert!(protected(Path::new(&format!("/System/Volumes/Data{home}/Library"))));
+        for p in ["/Users/someone/Downloads/a.zip", "/System/Volumes/Data/Users/someone/a.zip", "/Volumes/Disk/a", "/usr/local/a", "/Applications/A.app"] {
+            assert!(!protected(Path::new(p)), "{p}");
+        }
+    }
+
+    #[test]
+    fn only_what_was_confirmed_goes_to_the_trash() {
+        let d = scan::testing::folder("confirmed", &[("a.txt", b"one"), ("b.txt", b"two")]);
+        let t = scan::testing::scan(&d, vec![]);
+        let item = |id, path: &Path| TrashItem { id, path: path.to_string_lossy().into_owned() };
+        let (a, p) = (1, t.path(1));
+        assert_eq!(confirmed(&t, &item(a, &p)).unwrap(), p);
+        assert!(confirmed(&t, &item(2, &p)).is_err(), "another file has that id now");
+        assert!(confirmed(&t, &item(99, &p)).is_err());
+        assert!(confirmed(&t, &item(0, &d)).is_err(), "the scanned folder itself");
+        scan::remove(&t, a);
+        assert!(confirmed(&t, &item(a, &p)).is_err(), "already moved");
+        std::fs::remove_dir_all(d).unwrap();
+    }
 }

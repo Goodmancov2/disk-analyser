@@ -253,7 +253,7 @@ pub fn scan(root: &Path, label: String, opts: &Options, job: &Job) -> Tree {
             } else {
                 PathBuf::from(e)
             };
-            excl_paths.push(p);
+            excl_paths.push(crate::paths::plain(&p));
         } else {
             excl_names.insert(e.as_bytes().to_vec());
         }
@@ -349,7 +349,7 @@ fn scan_dir(ctx: &Ctx, idx: u32, path: PathBuf) {
             continue;
         }
         let full = path.join(&name);
-        if !ctx.excl_paths.is_empty() && ctx.excl_paths.iter().any(|p| &full == p) {
+        if !ctx.excl_paths.is_empty() && ctx.excl_paths.contains(&crate::paths::plain(&full)) {
             node.flags = EXCLUDED;
             items.push((nb.to_vec(), node));
             continue;
@@ -438,6 +438,17 @@ pub fn graft(tree: &Tree, idx: u32, sub: Tree) {
     let sa = sub.arena.into_inner();
     let mut a = tree.arena.write();
     let old = a.nodes[idx as usize];
+    // It went to the Trash while it was being read again.
+    if old.flags & REMOVED != 0 {
+        return;
+    }
+    // What was below it is replaced, so its old ids must stop working.
+    let mut gone = vec![];
+    a.walk(idx, |i, n| gone.push((i, n.flags & ERROR != 0)));
+    let errors = gone.iter().filter(|g| g.1).count() as u64;
+    for (i, _) in gone.into_iter().filter(|g| g.0 != idx) {
+        a.nodes[i as usize].flags |= REMOVED;
+    }
     let offset = a.nodes.len() as u32 - 1; // sub index k (k ≥ 1) → offset + k
     for k in 1..sa.nodes.len() as u32 {
         let mut n = sa.nodes[k as usize];
@@ -461,7 +472,8 @@ pub fn graft(tree: &Tree, idx: u32, sub: Tree) {
     let (ds, da) = (r.size as i64 - old.size as i64, r.alloc as i64 - old.alloc as i64);
     let (df, dd) = (r.files as i64 - old.files as i64, r.dirs as i64 - old.dirs as i64);
     propagate(&mut a, old.parent, ds, da, df, dd);
-    tree.error_count.fetch_add(sub.error_count.load(Relaxed), Relaxed);
+    let before = tree.error_count.load(Relaxed);
+    tree.error_count.store(before.saturating_sub(errors) + sub.error_count.load(Relaxed), Relaxed);
 }
 
 fn propagate(a: &mut Arena, mut p: u32, ds: i64, da: i64, df: i64, dd: i64) {
@@ -715,4 +727,73 @@ pub fn summary(t: &Tree) -> Value {
         "finished_at": t.finished_at,
         "nodes": a.nodes.len(),
     })
+}
+
+#[cfg(test)]
+pub mod testing {
+    use super::*;
+
+    /// A new folder in the temporary folder, with these files.
+    pub fn folder(name: &str, files: &[(&str, &[u8])]) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("disk-analyser-{}-{name}", std::process::id()));
+        for (f, data) in files {
+            let p = d.join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, data).unwrap();
+        }
+        d
+    }
+    pub fn scan(d: &Path, exclusions: Vec<String>) -> Tree {
+        super::scan(d, "test".into(), &Options { exclusions, follow_symlinks: false }, &Job::new("scan", ""))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn find(t: &Tree, name: &str) -> Vec<u32> {
+        let (a, mut v) = (t.arena.read(), vec![]);
+        a.walk(0, |i, _| if a.name_str(i) == name { v.push(i) });
+        v
+    }
+
+    #[test]
+    fn totals_hard_links_and_exclusions() {
+        let d = testing::folder("totals", &[("a/one", &[1; 5000]), ("a/b/two", &[2; 7000]), ("skip/x", &[3; 9000]), ("path/y", &[4; 9000])]);
+        std::fs::hard_link(d.join("a/one"), d.join("a/link")).unwrap();
+        std::os::unix::fs::symlink(d.join("a"), d.join("loop")).unwrap();
+        let t = testing::scan(&d, vec!["skip".into(), d.join("path").to_string_lossy().into_owned()]);
+        let link = std::fs::symlink_metadata(d.join("loop")).unwrap().len();
+        assert_eq!(t.arena.read().nodes[0].size, 12000 + link);
+        assert_eq!(t.hardlinks.load(Relaxed), 1);
+        assert!(find(&t, "x").is_empty() && find(&t, "y").is_empty());
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn exclusions_reach_the_startup_disk() {
+        let p = Path::new("/System/Volumes/Data/Users/me/Library/Caches");
+        assert_eq!(crate::paths::plain(p), Path::new("/Users/me/Library/Caches"));
+        assert_eq!(crate::paths::plain(Path::new("/Volumes/Disk/a")), Path::new("/Volumes/Disk/a"));
+    }
+
+    #[test]
+    fn rescanning_a_folder_replaces_it() {
+        let d = testing::folder("rescan", &[("a/old", &[1; 5000]), ("b", &[2; 100])]);
+        let t = testing::scan(&d, vec![]);
+        let (a, old) = (find(&t, "a")[0], find(&t, "old")[0]);
+        std::fs::remove_file(d.join("a/old")).unwrap();
+        std::fs::write(d.join("a/new"), [3; 300]).unwrap();
+        graft(&t, a, testing::scan(&d.join("a"), vec![]));
+        assert_eq!(t.arena.read().nodes[0].size, 400);
+        assert_eq!((find(&t, "old").len(), find(&t, "new").len()), (0, 1));
+        assert!(t.arena.read().nodes[old as usize].flags & REMOVED != 0);
+        // Taking out something that was replaced must not change the totals again.
+        remove(&t, old);
+        assert_eq!(t.arena.read().nodes[0].size, 400);
+        remove(&t, a);
+        assert_eq!(t.arena.read().nodes[0].size, 100);
+        std::fs::remove_dir_all(d).unwrap();
+    }
 }

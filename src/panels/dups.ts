@@ -68,12 +68,12 @@ function render() {
     return;
   }
   if (!groups) {
-    host.append(h("div.empty", null, sf("doc.on.doc", 28), h("p", null, "Find files that are exact copies of each other."), h("p.hint", null, "Only reads files the same size as another file. Nothing is changed.")));
+    host.append(h("div.empty", null, sf("doc.on.doc", 28), h("p", null, "Find files that are exact copies of each other."), h("p.hint", null, "Only reads files the same size as another file, and never downloads files from iCloud. Nothing is changed.")));
     return;
   }
   const wasted = groups.reduce((s, g) => s + g.wasted, 0);
   const sum = h("p.dup-sum");
-  if (groups.length) sum.append(h("strong", null, bytes(wasted)), ` could be freed by keeping one copy from each of ${groups.length.toLocaleString()} groups.`);
+  if (groups.length) sum.append(h("strong", null, bytes(wasted)), ` or less could be freed by keeping one copy from each of ${groups.length.toLocaleString()} groups.`);
   else sum.append("No duplicates found.");
   host.append(sum);
   list.setGroups(groups.map((g) => ({ title: `${g.items.length} copies · ${bytes(g.size)} each`, sub: `${bytes(g.wasted)} extra`, rows: g.items })));

@@ -54,11 +54,11 @@ export function contextMenu(x: number, y: number, items: MenuEntry[]) {
   menuEl = m;
 }
 
-/** A modal sheet with Cancel and a confirm button. Resolves true on confirm. */
-export function confirmSheet(opts: { title: string; body: (Node | string)[]; confirm: string; danger?: boolean; symbol?: string }): Promise<boolean> {
+/** A modal sheet with Cancel and a confirm button. Resolves true on confirm, "other" for the extra choice. */
+export function confirmSheet(opts: { title: string; body: (Node | string)[]; confirm: string; danger?: boolean; symbol?: string; other?: string }): Promise<boolean | "other"> {
   return new Promise((resolve) => {
     let done = false;
-    const finish = (v: boolean) => {
+    const finish = (v: boolean | "other") => {
       if (done) return;
       done = true;
       removeEventListener("keydown", key, true);
@@ -79,7 +79,7 @@ export function confirmSheet(opts: { title: string; body: (Node | string)[]; con
         opts.symbol ? h("div.sheet-icon", { "data-danger": opts.danger ? "true" : null }, sf(opts.symbol, 30)) : null,
         h("h2.sheet-title", null, opts.title),
         h("div.sheet-body", null, ...opts.body),
-        h("div.sheet-actions", null, cancel, ok),
+        h("div.sheet-actions", null, cancel, opts.other ? h("button.btn", { type: "button", onclick: () => finish("other") }, opts.other) : null, ok),
       ),
     );
     const key = (e: KeyboardEvent) => {

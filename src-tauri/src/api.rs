@@ -120,9 +120,13 @@ async fn start_scan(State(st): S, Json(r): Json<ScanReq>) -> Response {
         };
         let t = scan::scan(&path, label, &opts, &job);
         log::info!("scanned {} in {:.1}s: {} nodes", path.display(), t.seconds, t.arena.read().nodes.len());
-        *st2.tree.write() = Some(Arc::new(t));
-        *st2.dups.write() = None;
-        st2.gen.fetch_add(1, Relaxed);
+        // A newer scan took over: its result is the one to keep.
+        let newest = st2.job.read().as_ref().is_some_and(|j| Arc::ptr_eq(j, &job));
+        if newest {
+            *st2.tree.write() = Some(Arc::new(t));
+            *st2.dups.write() = None;
+            st2.gen.fetch_add(1, Relaxed);
+        }
         job.done.store(true, Relaxed);
     });
     Json(json!({ "ok": true })).into_response()
@@ -305,6 +309,9 @@ async fn find(State(st): S, Query(q): Query<FindQ>) -> Response {
         Ok(t) => t,
         Err(e) => return e,
     };
+    if let Err(e) = valid(&t, q.id) {
+        return e;
+    }
     let needle = q.q.to_lowercase();
     if needle.len() < 2 {
         return Json(json!([])).into_response();
@@ -460,8 +467,8 @@ pub fn serve_loopback(state: Arc<AppState>, port: u16) {
     tauri::async_runtime::spawn(async move {
         let cors = tower_http::cors::CorsLayer::new()
             .allow_origin(tower_http::cors::AllowOrigin::predicate(|o, _| {
-                let o = o.as_bytes();
-                o.starts_with(b"http://localhost") || o.starts_with(b"http://127.0.0.1")
+                // The Vite dev server only.
+                o == "http://localhost:5175" || o == "http://127.0.0.1:5175"
             }))
             .allow_methods(tower_http::cors::Any)
             .allow_headers(tower_http::cors::Any);

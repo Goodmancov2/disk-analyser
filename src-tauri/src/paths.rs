@@ -1,20 +1,25 @@
 //! Where the app keeps its (small) data: settings and the SF Symbol cache.
-//! Lives on the external disk next to the project when it is mounted.
+//! And how to read paths on the startup disk.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-const SSD_PROJECT: &str = "/Volumes/Disk/Projects/disk-analyser";
+/// The startup disk is scanned at its Data volume, so its paths start with this.
+const DATA: &str = "/System/Volumes/Data";
 
-/// 1. `DISK_ANALYSER_DATA_DIR`, 2. `<project on the SSD>/data`, 3. the app-data dir.
+/// The path people know: `/System/Volumes/Data/Users/me` is `/Users/me`.
+pub fn plain(p: &Path) -> PathBuf {
+    match p.strip_prefix(DATA) {
+        Ok(rest) => Path::new("/").join(rest),
+        Err(_) => p.to_path_buf(),
+    }
+}
+
+/// `DISK_ANALYSER_DATA_DIR`, or else the app-data folder.
 pub fn data_dir(fallback: PathBuf) -> PathBuf {
     if let Ok(dir) = std::env::var("DISK_ANALYSER_DATA_DIR") {
         if !dir.trim().is_empty() {
             return ensure(PathBuf::from(dir));
         }
-    }
-    let ssd = PathBuf::from(SSD_PROJECT);
-    if ssd.is_dir() {
-        return ensure(ssd.join("data"));
     }
     ensure(fallback)
 }

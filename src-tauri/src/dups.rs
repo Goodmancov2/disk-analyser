@@ -6,6 +6,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
+use std::os::macos::fs::MetadataExt;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -20,14 +21,26 @@ pub struct Group {
 
 const PART: u64 = 64 * 1024;
 
+/// The file's contents are only in iCloud (or another cloud). Reading it would download it.
+fn cloud_only(path: &PathBuf) -> bool {
+    const SF_DATALESS: u32 = 0x4000_0000;
+    std::fs::symlink_metadata(path).map(|m| m.st_flags() & SF_DATALESS != 0).unwrap_or(true)
+}
+
 fn quick(path: &PathBuf, size: u64) -> Option<[u8; 32]> {
+    if cloud_only(path) {
+        return None;
+    }
     let mut f = std::fs::File::open(path).ok()?;
     let mut h = blake3::Hasher::new();
     let mut buf = vec![0u8; PART.min(size) as usize];
     f.read_exact(&mut buf).ok()?;
     h.update(&buf);
-    if size > 2 * PART {
-        f.seek(SeekFrom::End(-(PART as i64))).ok()?;
+    if size > PART {
+        // The last 64 KB, or what is left of a smaller file, so those are read completely.
+        let tail = PART.min(size - PART);
+        f.seek(SeekFrom::End(-(tail as i64))).ok()?;
+        buf.truncate(tail as usize);
         f.read_exact(&mut buf).ok()?;
         h.update(&buf);
     }
@@ -112,4 +125,28 @@ pub fn find(tree: &Tree, root: u32, min_size: u64, job: &Job) -> Vec<Group> {
     groups.sort_unstable_by(|a, b| b.wasted.cmp(&a.wasted));
     groups.truncate(2000);
     groups
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::scan::{testing, Job};
+
+    #[test]
+    fn copies_match_and_near_copies_do_not() {
+        // The same first 64 KB, but a different end: sizes around both limits of the quick hash.
+        for size in [1usize, 65_536, 65_537, 100_000, 131_072, 131_073, 300_000] {
+            let a = vec![7u8; size];
+            let mut b = a.clone();
+            *b.last_mut().unwrap() = 8;
+            let d = testing::folder(&format!("dups-{size}"), &[("a", &a), ("copy", &a), ("near", &b)]);
+            let t = testing::scan(&d, vec![]);
+            let g = super::find(&t, 0, 0, &Job::new("dups", ""));
+            assert_eq!(g.len(), 1, "{size}");
+            let mut names: Vec<_> = g[0].ids.iter().map(|&i| t.arena.read().name_str(i)).collect();
+            names.sort();
+            assert_eq!(names, ["a", "copy"], "{size}");
+            assert_eq!(g[0].wasted, size as u64);
+            std::fs::remove_dir_all(d).unwrap();
+        }
+    }
 }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 — 2026-12-26
+
+First public release.
+
+### Fixes
+- Move to Trash only moves the exact paths the confirmation showed. Before, if a new scan finished while it was open, it could have moved other files.
+- Duplicates: files between 64 and 128 KB were only compared on their first 64 KB, so different files could be listed as copies.
+- Protected folders are now also protected when scanning the startup disk, and so are other people's home folders.
+- Excluded paths, such as `~/Library/Caches`, now work when scanning the startup disk.
+- Cancel in the CSV export now cancels. Before, it exported everything.
+- Looking for duplicates no longer downloads files that are only in iCloud.
+- Starting a new scan while one runs can no longer end up showing the old one.
+- Rescanning a folder no longer leaves old items behind, or counts unreadable folders twice.
+
+### Changes
+- The Trash confirmation always shows full paths.
+- The app's page can only load its own content (a content security policy).
+- Settings are kept in `~/Library/Application Support/com.goodmancov2.diskanalyser`.
+- Licensed under PolyForm Noncommercial 1.0.0.
+
 ## 0.2.0 — 2026-12-09
 
 ### New: Disk Space view (⌘8)

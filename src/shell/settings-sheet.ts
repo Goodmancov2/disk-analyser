@@ -149,7 +149,7 @@ function about(b: HTMLElement) {
   const dir = h("code.path", null, "…");
   b.append(
     group(row("Version", ver), row("Settings folder", dir)),
-    note("Free and open. Sizes come from the file system (lstat): size on disk is st_blocks × 512, file size is st_size. APFS clones and snapshots share space, so totals can differ a little from Finder."),
+    note("Free for noncommercial use, with the source on GitHub. Sizes come from the file system (lstat): size on disk is st_blocks × 512, file size is st_size. APFS clones and snapshots share space, so totals can differ a little from Finder."),
   );
   api<{ version: string; data_dir: string }>("/api/system").then((s) => {
     ver.textContent = s.version;

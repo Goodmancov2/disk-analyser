@@ -50,6 +50,17 @@ export async function trash(rows: Row[]): Promise<boolean> {
     toast("The scanned folder itself can't be moved to the Trash from here.", "warn");
     return false;
   }
+  // The confirmation shows full paths, and the app only moves exactly those.
+  const paths = await Promise.all(rows.map(async (r) => {
+    if (r.path) return r.path;
+    const info = await nodeInfo(r.id);
+    return info?.row.name === r.name ? info.path : null;
+  }));
+  if (paths.some((p) => p === null)) {
+    toast("The scan has changed. Select the item again.", "warn");
+    return false;
+  }
+  rows = rows.map((r, i) => ({ ...r, path: paths[i]! }));
   const total = rows.reduce((s, r) => s + sizeOf(r), 0);
   const shown = rows.slice(0, 8);
   const title = rows.length === 1 ? `Move “${rows[0].name}” to the Trash?` : `Move ${rows.length} items to the Trash?`;
@@ -66,7 +77,7 @@ export async function trash(rows: Row[]): Promise<boolean> {
     ].filter(Boolean) as Node[],
   });
   if (!ok) return false;
-  const r = await command<{ trashed: number[]; failed: { path?: string; error: string }[] }>("trash", { ids: rows.map((x) => x.id) }).catch((e) => {
+  const r = await command<{ trashed: number[]; failed: { path?: string; error: string }[] }>("trash", { items: rows.map((x) => ({ id: x.id, path: x.path })) }).catch((e) => {
     toast(String(e), "error");
     return null;
   });
@@ -80,18 +91,20 @@ export async function trash(rows: Row[]): Promise<boolean> {
 
 export async function exportCsv(id = store.focus ?? 0) {
   if (!isTauri) return appOnly("Export");
+  const choice = await confirmSheet({
+    title: "What should the CSV include?",
+    symbol: "tablecells",
+    confirm: "Folders Only",
+    other: "Everything",
+    body: [h("p", null, "Folders only keeps the file small and opens quickly in Numbers or Excel. Everything has one row per file.")],
+  });
+  if (!choice) return;
   const { save } = await import("@tauri-apps/plugin-dialog");
   const label = (store.tree?.label ?? "scan").replace(/[/:]/g, "-");
   const path = await save({ defaultPath: `${label} — Disk Analyser.csv`, filters: [{ name: "CSV", extensions: ["csv"] }] });
   if (!path) return;
-  const folders = await confirmSheet({
-    title: "What should the CSV include?",
-    symbol: "tablecells",
-    confirm: "Folders Only",
-    body: [h("p", null, "Folders only keeps the file small and opens quickly in Numbers or Excel. Choose Everything for one row per file.")],
-  });
   try {
-    const n = await command<number>("export_csv", { id, path, foldersOnly: folders });
+    const n = await command<number>("export_csv", { id, path, foldersOnly: choice === true });
     toast(`Exported ${n.toLocaleString()} rows`);
   } catch (e) {
     toast(String(e), "error");
@@ -100,7 +113,7 @@ export async function exportCsv(id = store.focus ?? 0) {
 
 export async function chooseFolder() {
   if (!isTauri) {
-    const p = prompt("Folder to scan (absolute path)", "/Volumes/Disk/Projects");
+    const p = prompt("Folder to scan (absolute path)");
     if (p) startScan(p);
     return;
   }
