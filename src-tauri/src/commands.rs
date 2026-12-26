@@ -99,6 +99,26 @@ pub fn open_software_update() -> Result<(), String> {
     Ok(())
 }
 
+/// The newest signed release, if it is newer than this one.
+#[tauri::command]
+pub async fn find_update(state: St<'_>) -> Result<Option<crate::update::New>, String> {
+    let here = state.version.clone();
+    tauri::async_runtime::spawn_blocking(move || crate::update::look(&here)).await.map_err(|e| e.to_string())?
+}
+
+/// Installs the newest signed release, then quits and opens it.
+#[tauri::command]
+pub async fn install_update(app: tauri::AppHandle, state: St<'_>) -> Result<(), String> {
+    if state.busy() {
+        return Err("Wait for the scan to finish, or stop it, then try again.".into());
+    }
+    let here = state.version.clone();
+    let new = tauri::async_runtime::spawn_blocking(move || crate::update::install(&here)).await.map_err(|e| e.to_string())??;
+    crate::update::reopen(&new)?;
+    app.exit(0);
+    Ok(())
+}
+
 /// Paths that must never be moved to the Trash from here, whatever is selected.
 fn protected(p: &Path) -> bool {
     // On the startup disk the same folders are also reachable below the Data volume.

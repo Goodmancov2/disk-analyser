@@ -6,11 +6,13 @@ import { api, command, isTauri } from "../core/api";
 import { loadSettings, updateSettings, settings as cur } from "../core/settings";
 import { store } from "../core/store";
 import { bytes } from "../core/format";
+import { update, findUpdate, installUpdate } from "../core/update";
 
 const SECTIONS = [
   { id: "general", title: "General", symbol: "gearshape" },
   { id: "scanning", title: "Scanning", symbol: "magnifyingglass" },
   { id: "privacy", title: "Privacy & Access", symbol: "hand.raised" },
+  { id: "updates", title: "Updates", symbol: "arrow.down.circle" },
   { id: "about", title: "About", symbol: "info.circle" },
 ];
 
@@ -59,7 +61,7 @@ function show(id: string) {
   clear(body);
   const sec = SECTIONS.find((x) => x.id === id) ?? SECTIONS[0];
   body.append(h("h2.settings-h", null, sec.title));
-  ({ general, scanning, privacy, about } as Record<string, (b: HTMLElement) => void>)[sec.id](body);
+  ({ general, scanning, privacy, updates, about } as Record<string, (b: HTMLElement) => void>)[sec.id](body);
 }
 
 // ---------- form helpers ----------
@@ -142,6 +144,48 @@ function privacy(b: HTMLElement) {
     status.textContent = s.full_disk_access ? "Granted" : "Not granted";
     status.dataset.ok = String(s.full_disk_access);
   });
+}
+
+function updates(b: HTMLElement) {
+  const here = h("span", null, "Disk Analyser");
+  const status = h("small", { role: "status" });
+  const btn = h("button.btn", { type: "button" }) as HTMLButtonElement;
+  const notes = h("div");
+  const render = (busy = "", error = "") => {
+    const n = update.found;
+    status.textContent = busy || error || (n ? `Version ${n.version} is available.` : update.checked ? "This is the newest version." : "Not checked since you opened the app.");
+    btn.textContent = n ? "Install and Reopen" : "Check Now";
+    btn.classList.toggle("primary", !!n);
+    btn.disabled = !!busy;
+    clear(notes);
+    if (n?.notes) notes.append(h("h3.form-h", null, `New in ${n.version}`), group(h("div.form-row.update-notes", null, plainNotes(n.notes))));
+  };
+  btn.onclick = async () => {
+    const installing = !!update.found;
+    render(installing ? "Downloading and checking the signature…" : "Checking…");
+    try {
+      await (installing ? installUpdate() : findUpdate());
+      render(installing ? "Reopening…" : "");
+    } catch (e) {
+      render("", e instanceof Error ? e.message : String(e));
+    }
+  };
+  b.append(
+    group(
+      h("div.form-row", null, h("div.form-label", null, here, status), h("div.form-control", null, btn)),
+      row("Check once a day", toggle(cur.check_updates, (v) => updateSettings({ check_updates: v }), "Check once a day"), "Asks GitHub for the newest version. Nothing is installed until you choose to."),
+    ),
+    note("Only versions signed by the maker of Disk Analyser are installed. Installing closes the current scan."),
+    note("macOS treats each version as a new app, so turn Full Disk Access off and on again after an update."),
+    notes,
+  );
+  render();
+  api<{ version: string }>("/api/system").then((s) => (here.textContent = `Disk Analyser ${s.version}`));
+}
+
+/** Release notes are Markdown: show them as plain text, without the marks. */
+function plainNotes(md: string) {
+  return md.replace(/^#+ /gm, "").replace(/^- /gm, "• ").replace(/`/g, "");
 }
 
 function about(b: HTMLElement) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-26
+
+### New: updates
+- Settings > Updates looks for a new version on GitHub, shows what changed, and installs it when you choose Install and Reopen.
+- Only versions signed by the maker are installed. An unsigned, changed or older version is refused and your copy stays as it is.
+- An optional daily check, off by default. When it finds a new version, the status bar shows it.
+- Version 0.3.0 can't update itself, so install this one from the disk image.
+
 ## 0.3.0 — 2026-12-26
 
 First public release.

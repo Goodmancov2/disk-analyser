@@ -8,9 +8,10 @@ export interface Settings {
   units: "si" | "binary";
   size_mode: "alloc" | "logical";
   dup_min_size: number;
+  check_updates: boolean;
 }
 
-export let settings: Settings = { exclusions: [], follow_symlinks: false, units: "si", size_mode: "alloc", dup_min_size: 1_000_000 };
+export let settings: Settings = { exclusions: [], follow_symlinks: false, units: "si", size_mode: "alloc", dup_min_size: 1_000_000, check_updates: false };
 
 export async function loadSettings(): Promise<Settings> {
   if (isTauri) settings = await command<Settings>("get_settings");

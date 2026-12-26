@@ -1837,3 +1837,15 @@ textarea.field {
   -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--gap) + var(--toolbar-h)), #000 calc(var(--gap) * 2 + var(--toolbar-h) + 6px));
   mask-image: linear-gradient(to bottom, transparent calc(var(--gap) + var(--toolbar-h)), #000 calc(var(--gap) * 2 + var(--toolbar-h) + 6px));
 }
+
+/* Updates */
+.update-notes {
+  display: block;
+  white-space: pre-line;
+  line-height: 1.45;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.statusbar .sb-update {
+  color: var(--accent);
+}

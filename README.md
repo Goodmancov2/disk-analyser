@@ -13,7 +13,8 @@ See what is filling your Mac's disk, and move what you don't need to the Trash. 
 - **Duplicates:** files with exactly the same contents, compared in full. It never downloads files from iCloud.
 - **Disk Space:** the parts a scan can't see: macOS itself, updates waiting to install, snapshots and purgeable space.
 - **Careful with your files:** nothing is ever deleted. Move to Trash always asks first and shows the full path. System folders and home folders are protected.
-- **Private:** it makes no internet connections.
+- **Private:** nothing about your files leaves your Mac. It only goes online to look for updates, when you ask or if you turn on the daily check.
+- **Signed updates:** new versions install from GitHub in Settings > Updates, and only if they carry the maker's signature.
 
 | Folders | Duplicates |
 | --- | --- |

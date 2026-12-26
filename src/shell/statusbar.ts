@@ -2,6 +2,7 @@
 import { h, clear } from "../core/dom";
 import { bytes, compact, duration, sizeOf } from "../core/format";
 import { store, on, cancelJob } from "../core/store";
+import { update } from "../core/update";
 import type { ShellContext } from "../core/registry";
 
 export function mountStatusBar(el: HTMLElement, ctx: ShellContext) {
@@ -40,12 +41,14 @@ export function mountStatusBar(el: HTMLElement, ctx: ShellContext) {
             h("i.dot", { "data-s": "partial" }), `${t.errors.toLocaleString()} unreadable`),
         );
     }
+    if (update.found) el.append(h("button.sb-item.sb-update", { type: "button", onclick: () => ctx.openSettings("updates") }, `Update to ${update.found.version}`));
     if (version) el.append(h("span.sb-item.version", null, `v${version}`));
   };
   on("job", render);
   on("tree", render);
   on("rev", render);
   on("settings", render);
+  on("update", render);
   on("version", (v: string) => {
     version = v;
     render();

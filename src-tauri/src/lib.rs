@@ -8,6 +8,9 @@ mod space;
 mod state;
 mod symbols;
 mod system;
+mod update;
+
+pub use update::PURPOSE as UPDATE_PURPOSE;
 
 use std::sync::Arc;
 use tauri::Manager;
@@ -44,6 +47,8 @@ pub fn run() {
             commands::export_csv,
             commands::open_privacy_settings,
             commands::open_software_update,
+            commands::find_update,
+            commands::install_update,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Disk Analyser");

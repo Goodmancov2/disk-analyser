@@ -1,6 +1,6 @@
 [package]
 name = "disk-analyser"
-version = "0.3.0"
+version = "0.4.0"
 license-file = "../LICENSE.md"
 description = "Free disk space analyser for macOS"
 authors = ["Goodmancov2"]
@@ -32,6 +32,7 @@ rayon = "1"
 libc = "0.2"
 sysinfo = "0.40"
 blake3 = "1"
+ed25519-compact = "2"
 csv = "1"
 plist = "1"
 

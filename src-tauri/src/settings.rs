@@ -16,6 +16,8 @@ pub struct Settings {
     pub size_mode: String,
     /// Duplicate finder: ignore files smaller than this many bytes.
     pub dup_min_size: u64,
+    /// Look for a new version on GitHub once a day. Off: the app only goes online when asked.
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -26,6 +28,7 @@ impl Default for Settings {
             units: "si".into(),
             size_mode: "alloc".into(),
             dup_min_size: 1_000_000,
+            check_updates: false,
         }
     }
 }

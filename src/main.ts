@@ -10,6 +10,7 @@ import { initReactiveBorders } from "./core/reactive";
 import { initShortcuts } from "./core/shortcuts";
 import { loadSettings } from "./core/settings";
 import { api } from "./core/api";
+import { watchForUpdates } from "./core/update";
 import { poll, refreshVolumes, emit, store } from "./core/store";
 
 // Views register themselves on import, in sidebar order.
@@ -41,6 +42,7 @@ async function boot() {
   await refreshVolumes();
   poll();
   setInterval(refreshVolumes, 30000);
+  watchForUpdates();
 }
 
 boot();
