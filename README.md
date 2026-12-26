@@ -1,12 +1,14 @@
 # Disk Analyser
 
+![Folders: a tree of every folder and file, biggest first, with each one's share of its parent](docs/folders.png)
+
 See what is filling your Mac's disk, and move what you don't need to the Trash. Free for noncommercial use.
 
 ![The map: every folder and file as a block, sized by the space it takes](docs/map.png)
 
 ## Features
 
-- **Folders:** the whole disk as a tree, biggest first.
+- **Folders:** the whole disk as a tree, biggest first, with each item's size, share of its folder, file count and date.
 - **Map:** a treemap or sunburst of where the space goes. Double-click to zoom in.
 - **Largest Files** and **Old & Big:** the biggest files, and the big ones nobody has changed for months or years.
 - **File Types:** how much is video, images, archives and so on.
@@ -16,11 +18,9 @@ See what is filling your Mac's disk, and move what you don't need to the Trash. 
 - **Private:** nothing about your files leaves your Mac. It only goes online to look for updates, when you ask or if you turn on the daily check.
 - **Signed updates:** new versions install from GitHub in Settings > Updates, and only if they carry the maker's signature.
 
-| Folders | Duplicates |
-| --- | --- |
-| ![Folders, biggest first](docs/folders.png) | ![Files with the same contents](docs/duplicates.png) |
-| **Largest Files** | **File Types** |
-| ![The largest files](docs/largest.png) | ![Space by kind of file](docs/types.png) |
+| Duplicates | Largest Files | File Types |
+| --- | --- | --- |
+| ![Files with the same contents](docs/duplicates.png) | ![The largest files](docs/largest.png) | ![Space by kind of file](docs/types.png) |
 
 ## Installation
 
